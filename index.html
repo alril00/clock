@@ -9,7 +9,39 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Утро" />
     <title>Утро</title>
+
+
     <style>
+        /* === DEV_MODE (можно удалить целиком) === */
+        .dev-nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .dev-nav button {
+            background: #2c2c2e;
+            color: #8e8e93;
+            border: 1px dashed rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .dev-nav button.active {
+            background: var(--accent);
+            color: #fff;
+            border-style: solid;
+            border-color: var(--accent);
+        }
+
+        /* === /DEV_MODE === */
+
         :root {
             --bg: #000000;
             --surface: #1c1c1e;
@@ -827,6 +859,74 @@
         input[type="file"] {
             display: none;
         }
+
+        /* Усиленная пульсация для экрана проверки (финал) и бездействия на карточках */
+        @keyframes wakePulseBorder {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.25);
+                border-color: var(--accent);
+            }
+
+            50% {
+                box-shadow: 0 0 0 14px rgba(255, 69, 58, 0.45), 0 0 36px rgba(255, 69, 58, 0.55);
+                border-color: var(--danger);
+            }
+        }
+
+        @keyframes wakeBtnBounce {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            20% {
+                transform: scale(1.035) rotate(-0.8deg);
+            }
+
+            40% {
+                transform: scale(1.035) rotate(0.8deg);
+            }
+
+            60% {
+                transform: scale(1.02) rotate(-0.4deg);
+            }
+
+            80% {
+                transform: scale(1.01) rotate(0);
+            }
+        }
+
+        @keyframes tapPop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(0.95);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .finish.pulse-alert,
+        .card.idle-ping {
+            animation: wakePulseBorder 0.9s ease-in-out infinite;
+        }
+
+        .finish.pulse-alert .pulse-btn {
+            background: var(--danger);
+            box-shadow: 0 8px 28px rgba(255, 69, 58, 0.45);
+            animation: wakeBtnBounce 0.9s ease-in-out infinite;
+        }
+
+        .haptic-pop {
+            animation: tapPop 0.14s ease;
+        }
     </style>
 </head>
 
@@ -850,6 +950,9 @@
                 </div>
             </div>
         </div>
+
+        <!-- DEV_MODE: панель быстрого перехода -->
+        <div class="dev-nav hidden" id="devNav"></div>
 
         <main class="stage">
             <!-- Экран настройки (открывается 1 раз; дальше — через кнопку шестерёнки в шапке) -->
@@ -896,7 +999,7 @@
                 <div class="finish" id="finishBox">
                     <h2 class="finish-title" id="finishTitle">Не засыпай</h2>
                     <div class="timer" id="wakeTimer">03:00</div>
-                    <p class="finish-desc" id="finishDesc">Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит
+                    <p class="finish-desc" id="finishDesc">Пинг каждые 15 секунд
                     </p>
 
                     <!-- 1. Главная срочная кнопка (прямо под таймером) -->
@@ -915,8 +1018,8 @@
                     </div>
 
                     <!-- 2. Итоговая кнопка завершения -->
-                    <!-- <button class="btn btn-success awake-btn" id="awakeBtn" onclick="confirmAwake()">Подожди 3
-                        минуты</button> -->
+                    <button class="btn btn-success awake-btn hidden" id="awakeBtn" onclick="confirmAwake()">Подожди 3
+                        минуты</button>
                 </div>
 
                 <!-- 3. Тихий сброс отдельной ссылкой вне карточки -->
@@ -1017,7 +1120,7 @@
                 if (card) card.classList.add('idle-ping');
 
                 // Мягкий пинг + короткая вибрация
-                if (navigator.vibrate) navigator.vibrate([80, 50, 80]);
+                triggerHaptic([160, 80, 160], card);
                 playTick(560, 0.09, 0.07);
                 setTimeout(() => playTick(680, 0.1, 0.07), 120);
 
@@ -1054,8 +1157,18 @@
         }
 
         /* Звуки */
+        let audioUnlocked = false;
+
         function ensureAudio() {
             if (!soundEnabled) return null;
+
+            // Разрешаем звук на iPhone даже в беззвучном режиме
+            if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+                try {
+                    navigator.audioSession.type = 'playback';
+                } catch (e) { }
+            }
+
             if (!audioCtx) {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
                 if (!Ctx) return null;
@@ -1066,6 +1179,24 @@
             }
             return audioCtx;
         }
+
+        // Разблокируем Web Audio на iPhone самым первым касанием экрана
+        function unlockAudioOnFirstTap() {
+            if (audioUnlocked) return;
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const buffer = ctx.createBuffer(1, 1, 22050);
+                const src = ctx.createBufferSource();
+                src.buffer = buffer;
+                src.connect(ctx.destination);
+                src.start(0);
+                audioUnlocked = true;
+            } catch (e) { }
+        }
+
+        document.addEventListener('touchstart', unlockAudioOnFirstTap, { once: true, passive: true });
+        document.addEventListener('pointerdown', unlockAudioOnFirstTap, { once: true, passive: true });
 
         function playTick(freq = 440, duration = 0.045, gainLevel = 0.07) {
             const ctx = ensureAudio();
@@ -1087,9 +1218,26 @@
             playTick(523.25, 0.14, 0.07);
             setTimeout(() => playTick(659.25, 0.22, 0.08), 85);
         }
+        /* Единый отклик: вибрация на Android + визуальный толчок везде (включая iPhone) */
+        function triggerHaptic(pattern = 15, el = null) {
+            if (typeof navigator.vibrate === 'function') {
+                try {
+                    navigator.vibrate(pattern);
+                } catch (e) { }
+            }
+            if (el) {
+                el.classList.remove('haptic-pop');
+                void el.offsetWidth; // перезапуск анимации при быстрых тапах
+                el.classList.add('haptic-pop');
+            }
+        }
 
         function playPing() {
-            if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+            function playPing() {
+                triggerHaptic([220, 90, 220, 90, 350]);
+                playTick(680, 0.12, 0.1);
+                setTimeout(() => playTick(880, 0.16, 0.1), 140);
+            }
             playTick(680, 0.12, 0.1);
             setTimeout(() => playTick(880, 0.16, 0.1), 140);
         }
@@ -1376,7 +1524,7 @@
 
                 card.innerHTML = `
           <div class="card-kicker">1 из 7</div>
-          <h1 class="card-title">5 тапов</h1>
+          <h1 class="card-title">Нажми 5 раз</h1>
           <button class="tap-ring-btn" onclick="handleTapTask()">
             <svg viewBox="0 0 156 156">
               <circle cx="78" cy="78" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
@@ -1470,7 +1618,7 @@
             if (cardIndex === 5) {
                 card.innerHTML = `
           <div class="card-kicker">6 из 7</div>
-          <h1 class="card-title">Поймай точку</h1>
+          <h1 class="card-title">Поймай точку 3 раза</h1>
           <div class="catch-arena" id="catchArena">
             <button class="target-dot" id="targetDot" aria-label="Точка"></button>
           </div>
@@ -1490,8 +1638,7 @@
 
                 card.innerHTML = `
           <div class="card-kicker">7 из 7</div>
-          <h1 class="card-title">Сетка 3×3</h1>
-          <div class="card-hint" id="gameHint">3 шага — потом сразу таймер</div>
+          <h1 class="card-title">Запомни последовательность</h1>
           <div class="grid" id="grid"></div>
         `;
 
@@ -1512,7 +1659,7 @@
             if (tapCount >= TAP_TARGET) return;
             tapCount++;
             playTick(360 + tapCount * 55, 0.055, 0.08);
-            if (navigator.vibrate) navigator.vibrate(10);
+            triggerHaptic(18, document.querySelector('.tap-ring-btn'));
 
             const radius = 68;
             const circ = 2 * Math.PI * radius;
@@ -1619,7 +1766,7 @@
             const dot = document.getElementById('targetDot');
             catchCount++;
             playTick(460 + catchCount * 90, 0.06, 0.08);
-            if (navigator.vibrate) navigator.vibrate(12);
+            triggerHaptic(24, dot);
 
             if (dot) {
                 dot.classList.add('hit');
@@ -1797,40 +1944,63 @@
             document.getElementById('finishBox').classList.remove('pulse-alert');
             document.getElementById('pulseBtn').classList.add('hidden');
             document.getElementById('wakeTimer').classList.remove('paused');
-            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит';
+            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд';
+            triggerHaptic(0);
         }
 
         function showFinish() {
             cancelHold();
             stopCamera();
             stopDotAnimation();
-            stopCardIdleWatch();
-            requestWakeLock();
+            if (typeof stopCardIdleWatch === 'function') stopCardIdleWatch();
 
+            // Сразу сбрасываем любые прошлые таймеры и паузу
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+            wakeInterval = null;
+            pulseBeepTimer = null;
+            pulsePending = false;
+            wakeSeconds = CHECK_SECONDS;
+
+            // Показываем финальную страницу
             document.getElementById('view-setup').classList.add('hidden');
             document.getElementById('view-cards').classList.add('hidden');
             document.getElementById('bottomBar').classList.add('hidden');
             document.getElementById('view-finish').classList.remove('hidden');
             document.getElementById('settingsHeaderBtn').classList.remove('hidden');
-            document.getElementById('stepLabel').textContent = 'Проверка';
 
+            document.getElementById('stepLabel').textContent = 'Проверка';
+            if (typeof renderDevNav === 'function') renderDevNav('finish');
+
+            // ... ниже, вместо прямого btn.classList.add('hidden'):
+            const awakeBtn = document.getElementById('awakeBtn');
+            if (awakeBtn) {
+                awakeBtn.classList.add('hidden');
+                awakeBtn.disabled = true;
+                awakeBtn.style.opacity = '0.35';
+            }
+
+            // Звук и защита от погасания экрана
+            ensureAudio();
+            requestWakeLock();
             renderMediaBox();
 
-            clearInterval(wakeInterval);
-            clearInterval(pulseBeepTimer);
-            pulsePending = false;
-            wakeSeconds = CHECK_SECONDS;
-
+            // Сбрасываем визуальное состояние блока
             document.getElementById('finishBox').classList.remove('pulse-alert');
             document.getElementById('pulseBtn').classList.add('hidden');
             document.getElementById('wakeTimer').classList.remove('paused');
             document.getElementById('finishTitle').textContent = 'Не засыпай';
             document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит';
-            renderTimer();
 
+            // Скрываем итоговую кнопку до 00:00
             const btn = document.getElementById('awakeBtn');
-            btn.classList.add('hidden');
-
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.disabled = true;
+                btn.style.opacity = '0.35';
+            }
+            // Автозапуск таймера
+            renderTimer();
             wakeInterval = setInterval(() => {
                 if (pulsePending) return;
 
@@ -1843,18 +2013,24 @@
                 } else {
                     clearInterval(wakeInterval);
                     clearInterval(pulseBeepTimer);
+                    wakeInterval = null;
+                    pulseBeepTimer = null;
                     pulsePending = false;
+
                     document.getElementById('finishBox').classList.remove('pulse-alert');
                     document.getElementById('pulseBtn').classList.add('hidden');
                     document.getElementById('wakeTimer').classList.remove('paused');
                     playDone();
+
                     document.getElementById('finishTitle').textContent = 'Проверка';
                     document.getElementById('finishDesc').textContent = 'Нажми, чтобы подтвердить';
-                    btn.classList.remove('hidden');
-                    btn.disabled = false;
-                    btn.style.opacity = '1';
-                    btn.textContent = 'Я не сплю';
-                   
+                    if (btn) {
+                        btn.classList.remove('hidden');
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                        btn.textContent = 'Я не сплю';
+                    }
+
                 }
             }, 1000);
         }
@@ -1873,7 +2049,9 @@
             document.getElementById('finishTitle').textContent = 'Готово';
             document.getElementById('finishDesc').textContent = 'Страницу можно закрывать';
             document.getElementById('wakeTimer').textContent = '00:00';
-            document.getElementById('awakeBtn').classList.add('hidden');
+            const btn = document.getElementById('awakeBtn');
+            if (btn) btn.classList.add('hidden');
+            triggerHaptic(0);
         }
 
         function resetAll() {
@@ -1896,6 +2074,43 @@
 
             startCards();
         }
+        /* === DEV_MODE (чтобы отключить — поставь false) === */
+        const DEV_MODE = true;
+
+        function devJump(target) {
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+            cancelHold();
+            stopCamera();
+            stopDotAnimation();
+            if (typeof stopCardIdleWatch === 'function') stopCardIdleWatch();
+
+            if (target === 'finish') {
+                showFinish();
+            } else {
+                cardIndex = target;
+                startCards();
+            }
+            renderDevNav(target);
+        }
+
+        function renderDevNav(active = cardIndex) {
+            const nav = document.getElementById('devNav');
+            if (!nav) return;
+            if (!DEV_MODE) {
+                nav.classList.add('hidden');
+                return;
+            }
+            nav.classList.remove('hidden');
+            const buttons = [0, 1, 2, 3, 4, 5, 6].map(i =>
+                `<button class="${active === i ? 'active' : ''}" onclick="devJump(${i})">${i + 1}</button>`
+            );
+            buttons.push(`<button class="${active === 'finish' ? 'active' : ''}" onclick="devJump('finish')">⏱</button>`);
+            nav.innerHTML = buttons.join('');
+        }
+
+        if (DEV_MODE) renderDevNav(0);
+        /* === /DEV_MODE === */
 
         // Первый вход — настройка; все последующие — сразу задания
         if (localStorage.getItem(STORAGE_SETUP_DONE) === '1') {
