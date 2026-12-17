@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Утро" />
+    <title>Утро</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #1c1c1e;
+            --surface-2: #2c2c2e;
+            --separator: rgba(255, 255, 255, 0.1);
+            --text: #f5f5f7;
+            --text-2: #8e8e93;
+            --accent: #0a84ff;
+            --success: #30d158;
+            --danger: #ff453a;
+            --spotify: #1db954;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .top {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clock {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+            margin-right: 2px;
+        }
+
+        .sound-btn {
+            background: var(--surface);
+            border: 1px solid var(--separator);
+            color: var(--text-2);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .sound-btn.on {
+            color: var(--text);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        .icon-btn {
+            background: var(--surface);
+            border: 1px solid var(--separator);
+            color: var(--text-2);
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .icon-btn:active {
+            opacity: 0.7;
+        }
+
+        .icon-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        .stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Экран настройки ссылок (показывается 1 раз, дальше — по иконке шестерёнки в шапке) */
+        .setup-card {
+            background: var(--surface);
+            border: 1px solid var(--separator);
+            border-radius: 26px;
+            padding: 28px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .setup-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+            margin: 0;
+        }
+
+        .setup-subtitle {
+            font-size: 14px;
+            color: var(--text-2);
+            line-height: 1.45;
+            margin: -10px 0 0;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .field-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .field-example {
+            font-size: 12px;
+            color: var(--text-2);
+            line-height: 1.35;
+        }
+
+        .link-input {
+            width: 100%;
+            background: #111113;
+            border: 1px solid var(--separator);
+            border-radius: 12px;
+            padding: 13px 14px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            user-select: text;
+            -webkit-user-select: text;
+            outline: none;
+        }
+
+        .link-input:focus {
+            border-color: var(--accent);
+        }
+
+        .link-input::placeholder {
+            color: #636366;
+        }
+
+        .setup-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        /* Прогресс и карточки */
+        .progress {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 14px;
+        }
+
+        .bar {
+            height: 3px;
+            border-radius: 99px;
+            background: var(--surface-2);
+            transition: background 0.2s ease;
+        }
+
+        .bar.done {
+            background: var(--text);
+        }
+
+        .bar.current {
+            background: var(--accent);
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--separator);
+            border-radius: 26px;
+            min-height: 380px;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            padding: 28px 22px;
+            gap: 20px;
+        }
+
+        .card.idle-ping {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.25);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card.camera-card {
+            padding: 0;
+            background: #111113;
+            gap: 0;
+        }
+
+        .card-kicker {
+            position: absolute;
+            top: 18px;
+            left: 22px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-2);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+
+        .card-title {
+            font-size: 27px;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.025em;
+            margin: 0;
+        }
+
+        .card-hint {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-2);
+            min-height: 20px;
+            margin: -8px 0 0;
+        }
+
+        /* 1. 5 тапов */
+        .tap-ring-btn {
+            position: relative;
+            width: 156px;
+            height: 156px;
+            border-radius: 50%;
+            border: none;
+            background: var(--surface-2);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.08s ease;
+        }
+
+        .tap-ring-btn:active {
+            transform: scale(0.94);
+        }
+
+        .tap-ring-btn svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .tap-count {
+            font-size: 40px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+            z-index: 1;
+        }
+
+        /* 2. Какой цвет темнее */
+        .color-choices {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .color-tile {
+            height: 176px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+        }
+
+        .color-tile:active {
+            transform: scale(0.96);
+        }
+
+        .color-tile.wrong {
+            border: 2px solid var(--danger);
+            animation: shake 0.25s ease;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-6px);
+            }
+
+            75% {
+                transform: translateX(6px);
+            }
+        }
+
+        /* 3. Удержание 2 сек */
+        .hold-btn {
+            position: relative;
+            width: 100%;
+            height: 82px;
+            border-radius: 20px;
+            border: 1px solid var(--separator);
+            background: var(--surface-2);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 600;
+            overflow: hidden;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .hold-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: var(--accent);
+            pointer-events: none;
+        }
+
+        .hold-label {
+            position: relative;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 4. Моё ощущение */
+        .mood-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .mood-btn {
+            border: 1px solid var(--separator);
+            background: var(--surface-2);
+            color: var(--text);
+            border-radius: 18px;
+            padding: 24px 12px;
+            font-size: 38px;
+            line-height: 1;
+            cursor: pointer;
+            transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .mood-btn:active {
+            transform: scale(0.94);
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* 5. Камера / фото */
+        .cam-wrap {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            background: #0b0b0c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .cam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            display: block;
+        }
+
+        .cam-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cam-overlay-bottom {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 18px 16px 16px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .shutter-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s ease;
+        }
+
+        .shutter-btn:active {
+            transform: scale(0.92);
+        }
+
+        .shutter-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #ffffff;
+        }
+
+        .gallery-pill {
+            background: rgba(28, 28, 30, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .cam-fallback {
+            padding: 28px 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+        }
+
+        .cam-fallback-text {
+            font-size: 14px;
+            color: var(--text-2);
+            margin: 0;
+        }
+
+        /* 6. Поймай движущуюся точку */
+        .catch-arena {
+            position: relative;
+            width: 100%;
+            height: 230px;
+            border-radius: 18px;
+            background: #141416;
+            border: 1px solid var(--separator);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .target-dot {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            box-shadow: 0 0 0 6px rgba(10, 132, 255, 0.22);
+            cursor: pointer;
+            will-change: transform;
+            touch-action: none;
+        }
+
+        .target-dot.hit {
+            background: var(--success);
+            box-shadow: 0 0 0 8px rgba(48, 209, 88, 0.28);
+        }
+
+        .catch-meta {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+            margin: -8px 0 0;
+        }
+
+        /* 7. Сетка 3x3 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 248px;
+        }
+
+        .cell {
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            border: 1px solid var(--separator);
+            background: var(--surface-2);
+            cursor: pointer;
+            transition: background 0.12s ease, transform 0.08s ease, border-color 0.12s ease;
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.lit {
+            background: var(--text);
+            border-color: var(--text);
+        }
+
+        .cell.right {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .cell.wrong {
+            background: var(--danger);
+            border-color: var(--danger);
+        }
+
+        /* Кнопки */
+        .btn {
+            border: none;
+            border-radius: 14px;
+            padding: 15px 16px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.08s ease, opacity 0.15s ease;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.98);
+            opacity: 0.85;
+        }
+
+        .btn:disabled {
+            cursor: default;
+        }
+
+        .btn-ghost {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-spotify-pill {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid rgba(29, 185, 84, 0.35);
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+        }
+
+        .btn-spotify-pill:active {
+            opacity: 0.75;
+            transform: scale(0.97);
+        }
+
+        .btn-spotify-pill svg {
+            width: 15px;
+            height: 15px;
+            fill: var(--spotify);
+            flex-shrink: 0;
+        }
+
+        .awake-btn {
+            margin-top: 6px;
+            padding: 13px 16px;
+            font-size: 15px;
+            border-radius: 12px;
+        }
+
+        .finish-footer {
+            display: flex;
+            justify-content: center;
+            margin-top: 14px;
+        }
+
+        .btn-spotify svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--spotify);
+            flex-shrink: 0;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #000000;
+            width: 100%;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .actions.single {
+            grid-template-columns: 1fr;
+        }
+
+        /* Финал / проверка 3 минуты */
+        .finish {
+            background: var(--surface);
+            border: 1px solid var(--separator);
+            border-radius: 26px;
+            padding: 26px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .finish.pulse-alert {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.25);
+        }
+
+        .finish-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .finish-desc {
+            font-size: 13px;
+            color: var(--text-2);
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        .timer {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+            margin: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .timer.paused {
+            opacity: 0.45;
+        }
+
+        .media-box {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #111113;
+            border: 1px solid var(--separator);
+            min-height: 175px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .media-box iframe,
+        .media-box img,
+        .media-box video {
+            width: 100%;
+            height: 175px;
+            border: 0;
+            object-fit: cover;
+            display: block;
+        }
+
+        .media-empty {
+            padding: 18px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            font-size: 13px;
+            color: var(--text-2);
+        }
+
+        .media-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .pulse-btn {
+            background: var(--accent);
+            color: #ffffff;
+            width: 100%;
+            padding: 20px 16px;
+            font-size: 20px;
+            font-weight: 700;
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(10, 132, 255, 0.35);
+        }
+
+        .media-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bottom {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            min-height: 22px;
+        }
+
+        .text-link {
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-2);
+            cursor: pointer;
+        }
+
+        .text-link:active {
+            opacity: 0.6;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="top">
+            <div class="header">
+                <div class="clock" id="clock">07:00</div>
+                <div class="header-right">
+                    <div class="step-label" id="stepLabel">1 / 7</div>
+                    <button class="sound-btn on" id="soundToggle" onclick="toggleSound()">Звук</button>
+                    <button class="icon-btn" id="settingsHeaderBtn" onclick="openSetup()" aria-label="Настройки">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <main class="stage">
+            <!-- Экран настройки (открывается 1 раз; дальше — через кнопку шестерёнки в шапке) -->
+            <section id="view-setup" class="hidden">
+                <div class="setup-card">
+                    <h1 class="setup-title">Добавьте ссылки на утро</h1>
+                    <p class="setup-subtitle">Заполняется один раз — потом поменять можно через шестерёнку в шапке.
+                        Ссылки откроются на 3-минутном таймере.</p>
+
+                    <div class="field-group">
+                        <label class="field-label" for="ytInput">Видео на YouTube</label>
+                        <input class="link-input" id="ytInput" type="url"
+                            placeholder="https://youtube.com/watch?v=..." />
+                        <span class="field-example">Например: разговорное видео, подкаст, бодрящий клип или короткое
+                            смешное шоу</span>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" for="spotifyInput">Музыка в Spotify</label>
+                        <input class="link-input" id="spotifyInput" type="url"
+                            placeholder="https://open.spotify.com/playlist/..." />
+                        <span class="field-example">Например: энергичный плейлист, любимый быстрый трек или утренний
+                            микс</span>
+                    </div>
+
+                    <div class="setup-actions">
+                        <button class="btn btn-accent btn-full" id="saveSetupBtn" onclick="saveAndStart()">Сохранить и
+                            начать</button>
+                        <button class="btn btn-ghost btn-full" id="skipSetupBtn"
+                            onclick="skipSetup()">Пропустить</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Карточки заданий (по градации сложности 1 -> 7) -->
+            <section id="view-cards" class="hidden">
+                <div class="progress" id="progress"></div>
+                <div class="card" id="card"></div>
+                <div class="actions" id="cardActions"></div>
+            </section>
+
+            <!-- Финал / проверка 3 минуты -->
+            <section id="view-finish" class="hidden">
+                <div class="finish" id="finishBox">
+                    <h2 class="finish-title" id="finishTitle">Не засыпай</h2>
+                    <div class="timer" id="wakeTimer">03:00</div>
+                    <p class="finish-desc" id="finishDesc">Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит
+                    </p>
+
+                    <!-- 1. Главная срочная кнопка (прямо под таймером) -->
+                    <button class="btn pulse-btn hidden" id="pulseBtn" onclick="confirmPulse()">Я тут</button>
+
+                    <!-- Медиа + компактная пилюля Spotify -->
+                    <div class="media-area">
+                        <div class="media-box" id="mediaBox"></div>
+                        <button class="btn-spotify-pill" id="spotifyBtn" onclick="openSpotify()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.24-2.82-1.74-6.36-2.1-10.56-1.14-.42.12-.78-.18-.9-.54-.12-.42.18-.78.54-.9 4.56-1.02 8.52-.6 11.7 1.32.42.18.48.66.24 1.02zm1.44-3.3c-.3.42-.84.6-1.26.3-3.24-1.98-8.16-2.58-11.94-1.38-.48.12-.99-.12-1.11-.6-.12-.48.12-.99.6-1.11 4.38-1.32 9.78-.66 13.5 1.62.36.18.54.78.21 1.17zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.3c-.6.18-1.2-.18-1.38-.72-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.72 1.62.54.3.72 1.02.42 1.56-.3.42-1.02.6-1.56.3z" />
+                            </svg>
+                            Открыть Spotify
+                        </button>
+                    </div>
+
+                    <!-- 2. Итоговая кнопка завершения -->
+                    <!-- <button class="btn btn-success awake-btn" id="awakeBtn" onclick="confirmAwake()">Подожди 3
+                        минуты</button> -->
+                </div>
+
+                <!-- 3. Тихий сброс отдельной ссылкой вне карточки -->
+                <div class="finish-footer">
+                    <button class="text-link" onclick="resetAll()">Начать сначала</button>
+                </div>
+            </section>
+        </main>
+
+        <div class="bottom" id="bottomBar">
+            <button class="text-link hidden" id="clearPhotoBtn" onclick="clearSavedPhoto()">Удалить снимок</button>
+            <input type="file" id="galleryInput" accept="image/*" onchange="handleGalleryFile(event)" />
+            <input type="file" id="nativeCamInput" accept="image/*" capture="user"
+                onchange="handleGalleryFile(event)" />
+            <input type="file" id="chillGifInput" accept="image/gif,image/*,video/*"
+                onchange="handleChillMedia(event)" />
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_CARDS = 7;
+        const TAP_TARGET = 5;
+        const HOLD_DURATION = 2000;
+        const CATCH_TARGET = 3;
+        const SEQ_LEN = 3;
+        const CHECK_SECONDS = 180; // 3 минуты
+        const PULSE_INTERVAL = 15; // каждые 15 секунд
+
+        const MOOD_EMOJIS = ['😫', '😪', '😐', '🙂'];
+
+        const STORAGE_SETUP_DONE = 'morning_setup_done_v1';
+        const STORAGE_YT = 'morning_yt_url_v1';
+        const STORAGE_SPOTIFY = 'morning_spotify_url_v1';
+
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        let cardIndex = 0;
+        let tapCount = 0;
+        let catchCount = 0;
+        let lastDarkOnLeft = null;
+        let shadePair = generateShadePair();
+
+        let cameraStream = null;
+        let snappedPhoto = null;
+        let chillLocalMedia = null;
+        let wakeLock = null;
+
+        // Удержание
+        let holdRaf = null;
+        let holdStart = 0;
+        let holding = false;
+
+        // Быстрая хаотично летающая точка
+        let dotRaf = null;
+        let dotX = 40;
+        let dotY = 40;
+        let dotVX = 225;
+        let dotVY = 175;
+        let dotLastTime = 0;
+        let dotNextTurn = 0;
+        const DOT_SIZE = 54;
+        const DOT_BASE_SPEED = 225;
+        const DOT_STEP_BOOST = 35;
+
+        // Сетка 3x3
+        let sequence = [];
+        let userStep = 0;
+        let isShowing = false;
+        let gameStarted = false;
+
+        // Таймер проверки
+        let wakeInterval = null;
+        let wakeSeconds = CHECK_SECONDS;
+        let pulsePending = false;
+        let pulseBeepTimer = null;
+        // Анти-залипательный таймер на самих карточках (14 сек бездействия)
+        const CARD_IDLE_MS = 14000;
+        let cardIdleTimer = null;
+
+        function stopCardIdleWatch() {
+            clearTimeout(cardIdleTimer);
+            cardIdleTimer = null;
+            const card = document.getElementById('card');
+            if (card) card.classList.remove('idle-ping');
+        }
+
+        function resetCardIdleWatch() {
+            stopCardIdleWatch();
+            const cardsView = document.getElementById('view-cards');
+            if (!cardsView || cardsView.classList.contains('hidden')) return;
+
+            cardIdleTimer = setTimeout(() => {
+                const viewNow = document.getElementById('view-cards');
+                if (!viewNow || viewNow.classList.contains('hidden')) return;
+
+                const card = document.getElementById('card');
+                if (card) card.classList.add('idle-ping');
+
+                // Мягкий пинг + короткая вибрация
+                if (navigator.vibrate) navigator.vibrate([80, 50, 80]);
+                playTick(560, 0.09, 0.07);
+                setTimeout(() => playTick(680, 0.1, 0.07), 120);
+
+                // Повторяем мягкий пинг, пока не коснёшься экрана
+                resetCardIdleWatch();
+            }, CARD_IDLE_MS);
+        }
+
+        // Любое касание экрана сбрасывает таймер бездействия
+        document.addEventListener('pointerdown', () => {
+            const cardsView = document.getElementById('view-cards');
+            if (cardsView && !cardsView.classList.contains('hidden')) {
+                resetCardIdleWatch();
+            }
+        }, { passive: true });
+
+        /* Гарантированно меняем тёмный и светлый местами */
+        function generateShadePair() {
+            const hue = Math.floor(Math.random() * 360);
+            const sat = 55 + Math.floor(Math.random() * 26);
+            const lightL = 58 + Math.floor(Math.random() * 12);
+            const darkL = 22 + Math.floor(Math.random() * 13);
+
+            const darkOnLeft = lastDarkOnLeft === null ? Math.random() < 0.5 : !lastDarkOnLeft;
+            lastDarkOnLeft = darkOnLeft;
+
+            const lightColor = `hsl(${hue}, ${sat}%, ${lightL}%)`;
+            const darkColor = `hsl(${hue}, ${sat}%, ${darkL}%)`;
+
+            return {
+                colors: darkOnLeft ? [darkColor, lightColor] : [lightColor, darkColor],
+                darkerIndex: darkOnLeft ? 0 : 1
+            };
+        }
+
+        /* Звуки */
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                audioCtx = new Ctx();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => { });
+            }
+            return audioCtx;
+        }
+
+        function playTick(freq = 440, duration = 0.045, gainLevel = 0.07) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(gainLevel, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playDone() {
+            playTick(523.25, 0.14, 0.07);
+            setTimeout(() => playTick(659.25, 0.22, 0.08), 85);
+        }
+
+        function playPing() {
+            if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+            playTick(680, 0.12, 0.1);
+            setTimeout(() => playTick(880, 0.16, 0.1), 140);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            btn.classList.toggle('on', soundEnabled);
+            btn.textContent = soundEnabled ? 'Звук' : 'Без звука';
+            if (soundEnabled) playTick(520, 0.04, 0.06);
+        }
+
+        /* Wake Lock */
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (e) { }
+            }
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock) {
+                wakeLock.release().catch(() => { });
+                wakeLock = null;
+            }
+        }
+
+        /* Часы */
+        function updateClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hh}:${mm}`;
+        }
+        updateClock();
+        setInterval(updateClock, 10000);
+
+        /* Экран настройки (1 раз при первом входе, дальше — по шестерёнке в шапке) */
+        function openSetup() {
+            cancelHold();
+            stopCamera();
+            stopDotAnimation();
+            stopCardIdleWatch();
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+
+            const alreadyDone = localStorage.getItem(STORAGE_SETUP_DONE) === '1';
+
+            document.getElementById('ytInput').value = localStorage.getItem(STORAGE_YT) || '';
+            document.getElementById('spotifyInput').value = localStorage.getItem(STORAGE_SPOTIFY) || '';
+            document.getElementById('saveSetupBtn').textContent = alreadyDone ? 'Сохранить' : 'Сохранить и начать';
+            document.getElementById('skipSetupBtn').textContent = alreadyDone ? 'Назад к заданиям' : 'Пропустить';
+
+            document.getElementById('view-cards').classList.add('hidden');
+            document.getElementById('view-finish').classList.add('hidden');
+            document.getElementById('view-setup').classList.remove('hidden');
+            document.getElementById('bottomBar').classList.add('hidden');
+            document.getElementById('settingsHeaderBtn').classList.add('hidden');
+            document.getElementById('stepLabel').textContent = 'Настройки';
+        }
+
+        function saveAndStart() {
+            const yt = document.getElementById('ytInput').value.trim();
+            const sp = document.getElementById('spotifyInput').value.trim();
+            if (yt) {
+                localStorage.setItem(STORAGE_YT, yt);
+                chillLocalMedia = null;
+            } else {
+                localStorage.removeItem(STORAGE_YT);
+            }
+            if (sp) localStorage.setItem(STORAGE_SPOTIFY, sp);
+            else localStorage.removeItem(STORAGE_SPOTIFY);
+
+            localStorage.setItem(STORAGE_SETUP_DONE, '1');
+            playTick(620, 0.05, 0.07);
+            startCards();
+        }
+
+        function skipSetup() {
+            localStorage.setItem(STORAGE_SETUP_DONE, '1');
+            playTick(440, 0.04, 0.05);
+            startCards();
+        }
+
+        function startCards() {
+            document.getElementById('view-setup').classList.add('hidden');
+            document.getElementById('view-finish').classList.add('hidden');
+            document.getElementById('view-cards').classList.remove('hidden');
+            document.getElementById('bottomBar').classList.remove('hidden');
+            document.getElementById('settingsHeaderBtn').classList.remove('hidden');
+            renderCard();
+        }
+
+        /* Камера */
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+        }
+
+        async function startFrontCamera() {
+            stopCamera();
+            const wrap = document.getElementById('camWrap');
+            if (!wrap) return;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                renderCameraFallback();
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: false
+                });
+                if (cardIndex !== 4) {
+                    stopCamera();
+                    return;
+                }
+                const video = document.getElementById('camVideo');
+                if (video) {
+                    video.srcObject = cameraStream;
+                    await video.play().catch(() => { });
+                }
+            } catch (err) {
+                renderCameraFallback();
+            }
+        }
+
+        function renderCameraFallback() {
+            const wrap = document.getElementById('camWrap');
+            if (!wrap) return;
+            wrap.innerHTML = `
+        <div class="cam-fallback">
+          <h1 class="card-title">Камера закрыта</h1>
+          <p class="cam-fallback-text">Открой камеру кнопкой ниже или выбери фото</p>
+          <button class="btn btn-accent" onclick="document.getElementById('nativeCamInput').click()">Открыть камеру</button>
+          <button class="gallery-pill" onclick="document.getElementById('galleryInput').click()">Выбрать из галереи</button>
+        </div>
+      `;
+        }
+
+        function takeSnap() {
+            const video = document.getElementById('camVideo');
+            if (!video || !video.videoWidth) return;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            snappedPhoto = canvas.toDataURL('image/jpeg', 0.82);
+            stopCamera();
+            playTick(700, 0.06, 0.09);
+            renderCard();
+        }
+
+        function handleGalleryFile(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                snappedPhoto = ev.target.result;
+                stopCamera();
+                renderCard();
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function clearSavedPhoto() {
+            snappedPhoto = null;
+            renderCard();
+        }
+
+        /* Точка в быстром хаотичном движении */
+        function stopDotAnimation() {
+            if (dotRaf) {
+                cancelAnimationFrame(dotRaf);
+                dotRaf = null;
+            }
+        }
+
+        function startDotAnimation() {
+            stopDotAnimation();
+            const arena = document.getElementById('catchArena');
+            const dot = document.getElementById('targetDot');
+            if (!arena || !dot) return;
+
+            const maxW = Math.max(20, arena.clientWidth - DOT_SIZE);
+            const maxH = Math.max(20, arena.clientHeight - DOT_SIZE);
+
+            dotX = Math.random() * maxW;
+            dotY = Math.random() * maxH;
+            setRandomVelocity(DOT_BASE_SPEED);
+            dotLastTime = performance.now();
+            dotNextTurn = dotLastTime + 380 + Math.random() * 420;
+
+            const loop = now => {
+                if (cardIndex !== 5) {
+                    stopDotAnimation();
+                    return;
+                }
+                const dt = Math.min(0.05, (now - dotLastTime) / 1000);
+                dotLastTime = now;
+
+                const w = Math.max(20, arena.clientWidth - DOT_SIZE);
+                const h = Math.max(20, arena.clientHeight - DOT_SIZE);
+
+                if (now >= dotNextTurn) {
+                    setRandomVelocity(DOT_BASE_SPEED + catchCount * DOT_STEP_BOOST);
+                    dotNextTurn = now + 350 + Math.random() * 450;
+                }
+
+                dotX += dotVX * dt;
+                dotY += dotVY * dt;
+
+                if (dotX <= 0) {
+                    dotX = 0;
+                    dotVX = Math.abs(dotVX);
+                } else if (dotX >= w) {
+                    dotX = w;
+                    dotVX = -Math.abs(dotVX);
+                }
+
+                if (dotY <= 0) {
+                    dotY = 0;
+                    dotVY = Math.abs(dotVY);
+                } else if (dotY >= h) {
+                    dotY = h;
+                    dotVY = -Math.abs(dotVY);
+                }
+
+                dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0)`;
+                dotRaf = requestAnimationFrame(loop);
+            };
+
+            dotRaf = requestAnimationFrame(loop);
+        }
+
+        function setRandomVelocity(speed) {
+            const angle = Math.random() * Math.PI * 2;
+            dotVX = Math.cos(angle) * speed;
+            dotVY = Math.sin(angle) * speed;
+        }
+
+        /* Прогресс и рендер карточек */
+        function renderProgress() {
+            const prog = document.getElementById('progress');
+            prog.innerHTML = Array.from({ length: TOTAL_CARDS }, (_, i) => {
+                const cls = i < cardIndex ? 'done' : i === cardIndex ? 'current' : '';
+                return `<div class="bar ${cls}"></div>`;
+            }).join('');
+            document.getElementById('stepLabel').textContent = `${cardIndex + 1} / ${TOTAL_CARDS}`;
+        }
+
+        function renderCard() {
+            cancelHold();
+            stopCamera();
+            stopDotAnimation();
+            renderProgress();
+            resetCardIdleWatch();
+
+            const card = document.getElementById('card');
+            const actions = document.getElementById('cardActions');
+            const clearBtn = document.getElementById('clearPhotoBtn');
+
+            card.classList.remove('camera-card');
+            actions.innerHTML = '';
+            actions.classList.remove('single');
+
+            clearBtn.classList.toggle('hidden', !(cardIndex === 4 && snappedPhoto));
+
+            // 1. Нажать 5 раз
+            if (cardIndex === 0) {
+                const radius = 68;
+                const circ = 2 * Math.PI * radius;
+                const offset = circ * (1 - tapCount / TAP_TARGET);
+
+                card.innerHTML = `
+          <div class="card-kicker">1 из 7</div>
+          <h1 class="card-title">5 тапов</h1>
+          <button class="tap-ring-btn" onclick="handleTapTask()">
+            <svg viewBox="0 0 156 156">
+              <circle cx="78" cy="78" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+              <circle id="tapCircle" cx="78" cy="78" r="${radius}" fill="none" stroke="#0a84ff" stroke-width="8"
+                stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"
+                style="transition: stroke-dashoffset 0.14s ease;" />
+            </svg>
+            <span class="tap-count" id="tapCountText">${tapCount}</span>
+          </button>
+        `;
+                return;
+            }
+
+            // 2. Выбрать цвет
+            if (cardIndex === 1) {
+                card.innerHTML = `
+          <div class="card-kicker">2 из 7</div>
+          <h1 class="card-title">Какой цвет темнее?</h1>
+          <div class="color-choices">
+            <button class="color-tile" id="shade0" style="background: ${shadePair.colors[0]}" onclick="pickShade(0)"></button>
+            <button class="color-tile" id="shade1" style="background: ${shadePair.colors[1]}" onclick="pickShade(1)"></button>
+          </div>
+          <div class="card-hint" id="shadeHint"></div>
+        `;
+                return;
+            }
+
+            // 3. Задержать 2 сек
+            if (cardIndex === 2) {
+                card.innerHTML = `
+          <div class="card-kicker">3 из 7</div>
+          <h1 class="card-title">Удержи 2 сек</h1>
+          <button class="hold-btn" id="holdBtn">
+            <div class="hold-fill" id="holdFill"></div>
+            <span class="hold-label" id="holdLabel">Зажми и держи</span>
+          </button>
+        `;
+                bindHoldEvents();
+                return;
+            }
+
+            // 4. Настроение выбрать
+            if (cardIndex === 3) {
+                card.innerHTML = `
+          <div class="card-kicker">4 из 7</div>
+          <h1 class="card-title">Моё ощущение</h1>
+          <div class="mood-grid">
+            ${MOOD_EMOJIS.map(emoji => `<button class="mood-btn" onclick="pickMood('${emoji}')">${emoji}</button>`).join('')}
+          </div>
+        `;
+                return;
+            }
+
+            // 5. Фото
+            if (cardIndex === 4) {
+                card.classList.add('camera-card');
+
+                if (snappedPhoto) {
+                    card.innerHTML = `
+            <div class="cam-wrap">
+              <img class="cam-photo" src="${snappedPhoto}" alt="" />
+              <div class="cam-overlay-bottom">
+                <button class="gallery-pill" onclick="document.getElementById('galleryInput').click()">Выбрать из галереи</button>
+              </div>
+            </div>
+          `;
+                    actions.innerHTML = `
+            <button class="btn btn-ghost" onclick="clearSavedPhoto()">Переснять</button>
+            <button class="btn btn-accent" onclick="nextCard()">Дальше</button>
+          `;
+                } else {
+                    card.innerHTML = `
+            <div class="cam-wrap" id="camWrap">
+              <video id="camVideo" class="cam-video" playsinline autoplay muted></video>
+              <div class="cam-overlay-bottom">
+                <button class="shutter-btn" onclick="takeSnap()" aria-label="Снять">
+                  <div class="shutter-inner"></div>
+                </button>
+                <button class="gallery-pill" onclick="document.getElementById('galleryInput').click()">Выбрать из галереи</button>
+              </div>
+            </div>
+          `;
+                    actions.classList.add('single');
+                    actions.innerHTML = `<button class="btn btn-ghost" onclick="nextCard()">Пропустить</button>`;
+                    startFrontCamera();
+                }
+                return;
+            }
+
+            // 6. Поймать кнопку
+            if (cardIndex === 5) {
+                card.innerHTML = `
+          <div class="card-kicker">6 из 7</div>
+          <h1 class="card-title">Поймай точку</h1>
+          <div class="catch-arena" id="catchArena">
+            <button class="target-dot" id="targetDot" aria-label="Точка"></button>
+          </div>
+          <div class="catch-meta" id="catchMeta">${catchCount} / ${CATCH_TARGET}</div>
+        `;
+                const dot = document.getElementById('targetDot');
+                dot.addEventListener('pointerdown', hitTarget);
+                requestAnimationFrame(startDotAnimation);
+                return;
+            }
+
+            // 7. Сетка 3x3
+            if (cardIndex === 6) {
+                gameStarted = false;
+                isShowing = false;
+                userStep = 0;
+
+                card.innerHTML = `
+          <div class="card-kicker">7 из 7</div>
+          <h1 class="card-title">Сетка 3×3</h1>
+          <div class="card-hint" id="gameHint">3 шага — потом сразу таймер</div>
+          <div class="grid" id="grid"></div>
+        `;
+
+                const grid = document.getElementById('grid');
+                for (let i = 0; i < 9; i++) {
+                    const cell = document.createElement('button');
+                    cell.className = 'cell';
+                    cell.onclick = () => pressCell(i);
+                    grid.appendChild(cell);
+                }
+
+                actions.classList.add('single');
+                actions.innerHTML = `<button class="btn btn-accent" id="startGridBtn" onclick="startGridGame()">Показать порядок</button>`;
+            }
+        }
+
+        function handleTapTask() {
+            if (tapCount >= TAP_TARGET) return;
+            tapCount++;
+            playTick(360 + tapCount * 55, 0.055, 0.08);
+            if (navigator.vibrate) navigator.vibrate(10);
+
+            const radius = 68;
+            const circ = 2 * Math.PI * radius;
+            const circle = document.getElementById('tapCircle');
+            const text = document.getElementById('tapCountText');
+            if (circle) circle.style.strokeDashoffset = circ * (1 - tapCount / TAP_TARGET);
+            if (text) text.textContent = tapCount;
+
+            if (tapCount >= TAP_TARGET) {
+                playDone();
+                setTimeout(() => {
+                    cardIndex = 1;
+                    renderCard();
+                }, 180);
+            }
+        }
+
+        function pickShade(idx) {
+            if (idx === shadePair.darkerIndex) {
+                playDone();
+                setTimeout(() => {
+                    cardIndex = 2;
+                    renderCard();
+                }, 140);
+            } else {
+                playTick(200, 0.12, 0.08);
+                const tile = document.getElementById(`shade${idx}`);
+                const hint = document.getElementById('shadeHint');
+                if (tile) tile.classList.add('wrong');
+                if (hint) hint.textContent = 'Поменялись местами';
+                setTimeout(() => {
+                    shadePair = generateShadePair();
+                    renderCard();
+                }, 380);
+            }
+        }
+
+        function bindHoldEvents() {
+            const btn = document.getElementById('holdBtn');
+            const fill = document.getElementById('holdFill');
+            const label = document.getElementById('holdLabel');
+            if (!btn || !fill || !label) return;
+
+            const start = e => {
+                e.preventDefault();
+                if (holding) return;
+                holding = true;
+                holdStart = performance.now();
+                playTick(320, 0.04, 0.05);
+                label.textContent = 'Держи...';
+
+                const tick = now => {
+                    if (!holding) return;
+                    const pct = Math.min(1, (now - holdStart) / HOLD_DURATION);
+                    fill.style.width = `${pct * 100}%`;
+                    if (pct >= 1) {
+                        holding = false;
+                        holdRaf = null;
+                        playDone();
+                        cardIndex = 3;
+                        renderCard();
+                        return;
+                    }
+                    holdRaf = requestAnimationFrame(tick);
+                };
+                holdRaf = requestAnimationFrame(tick);
+            };
+
+            const stop = () => {
+                if (!holding) return;
+                cancelHold();
+                fill.style.width = '0%';
+                label.textContent = 'Зажми и держи';
+            };
+
+            btn.addEventListener('pointerdown', start);
+            btn.addEventListener('pointerup', stop);
+            btn.addEventListener('pointerleave', stop);
+            btn.addEventListener('pointercancel', stop);
+        }
+
+        function cancelHold() {
+            holding = false;
+            if (holdRaf) {
+                cancelAnimationFrame(holdRaf);
+                holdRaf = null;
+            }
+        }
+
+        function pickMood(emoji) {
+            playTick(540, 0.06, 0.08);
+            try {
+                localStorage.setItem('morning_last_mood', emoji);
+            } catch (e) { }
+            setTimeout(() => {
+                cardIndex = 4;
+                renderCard();
+            }, 130);
+        }
+
+        function hitTarget(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dot = document.getElementById('targetDot');
+            catchCount++;
+            playTick(460 + catchCount * 90, 0.06, 0.08);
+            if (navigator.vibrate) navigator.vibrate(12);
+
+            if (dot) {
+                dot.classList.add('hit');
+                setTimeout(() => dot && dot.classList.remove('hit'), 140);
+            }
+
+            const meta = document.getElementById('catchMeta');
+            if (meta) meta.textContent = `${catchCount} / ${CATCH_TARGET}`;
+
+            if (catchCount >= CATCH_TARGET) {
+                stopDotAnimation();
+                playDone();
+                setTimeout(() => {
+                    cardIndex = 6;
+                    renderCard();
+                }, 180);
+            } else {
+                setRandomVelocity(DOT_BASE_SPEED + catchCount * DOT_STEP_BOOST);
+            }
+        }
+
+        function nextCard() {
+            playTick(480, 0.045, 0.06);
+            if (cardIndex < TOTAL_CARDS - 1) {
+                cardIndex++;
+                renderCard();
+            } else {
+                playDone();
+                showFinish();
+            }
+        }
+
+        /* Сетка 3x3 */
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+
+        async function blinkCell(idx, cls = 'lit', ms = 380) {
+            const grid = document.getElementById('grid');
+            if (!grid || !grid.children[idx]) return;
+            const el = grid.children[idx];
+            el.classList.add(cls);
+            await wait(ms);
+            el.classList.remove(cls);
+        }
+
+        async function startGridGame() {
+            if (isShowing) return;
+            ensureAudio();
+            gameStarted = true;
+            sequence = Array.from({ length: SEQ_LEN }, () => Math.floor(Math.random() * 9));
+            userStep = 0;
+            const btn = document.getElementById('startGridBtn');
+            if (btn) btn.classList.add('hidden');
+            await playSequence();
+        }
+
+        async function playSequence() {
+            if (cardIndex !== 6) return;
+            isShowing = true;
+            userStep = 0;
+            const hint = document.getElementById('gameHint');
+            if (hint) hint.textContent = 'Смотри';
+            await wait(300);
+            for (const idx of sequence) {
+                if (cardIndex !== 6) return;
+                playTick(320 + idx * 32, 0.08, 0.06);
+                await blinkCell(idx, 'lit', 380);
+                await wait(180);
+            }
+            isShowing = false;
+            if (hint) hint.textContent = `Повтори (0 / ${SEQ_LEN})`;
+        }
+
+        async function pressCell(idx) {
+            if (isShowing || !gameStarted || sequence.length === 0) return;
+
+            const hint = document.getElementById('gameHint');
+            if (idx === sequence[userStep]) {
+                playTick(400 + userStep * 70, 0.06, 0.07);
+                blinkCell(idx, 'right', 180);
+                userStep++;
+                if (hint) hint.textContent = `Повтори (${userStep} / ${SEQ_LEN})`;
+                if (userStep === SEQ_LEN) {
+                    playDone();
+                    await wait(240);
+                    showFinish();
+                }
+            } else {
+                playTick(180, 0.12, 0.08);
+                blinkCell(idx, 'wrong', 260);
+                if (hint) hint.textContent = 'Ещё раз';
+                await wait(500);
+                playSequence();
+            }
+        }
+
+        /* YouTube / GIF / Spotify на экране проверки */
+        function extractYouTubeId(url) {
+            if (!url) return null;
+            const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+
+        function renderMediaBox() {
+            const box = document.getElementById('mediaBox');
+            if (!box) return;
+
+            if (chillLocalMedia) {
+                if (chillLocalMedia.type === 'video') {
+                    box.innerHTML = `<video src="${chillLocalMedia.url}" autoplay loop muted playsinline controls></video>`;
+                } else {
+                    box.innerHTML = `<img src="${chillLocalMedia.url}" alt="" />`;
+                }
+                return;
+            }
+
+            const savedYt = localStorage.getItem(STORAGE_YT) || '';
+            const vidId = extractYouTubeId(savedYt);
+            if (vidId) {
+                box.innerHTML = `<iframe src="https://www.youtube.com/embed/${vidId}?rel=0&playsinline=1" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+                return;
+            }
+
+            box.innerHTML = `
+        <div class="media-empty">
+          <div>Добавь бодрое видео с YouTube или выбери GIF / ролик</div>
+          <div class="media-row">
+            <button class="gallery-pill" onclick="openSetup()">Вставить YouTube</button>
+            <button class="gallery-pill" onclick="document.getElementById('chillGifInput').click()">GIF с телефона</button>
+          </div>
+        </div>
+      `;
+        }
+
+        function handleChillMedia(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (chillLocalMedia && chillLocalMedia.url) URL.revokeObjectURL(chillLocalMedia.url);
+            chillLocalMedia = {
+                type: file.type.startsWith('video/') ? 'video' : 'image',
+                url: URL.createObjectURL(file)
+            };
+            renderMediaBox();
+            e.target.value = '';
+        }
+
+        function openSpotify() {
+            const saved = localStorage.getItem(STORAGE_SPOTIFY) || '';
+            if (saved) {
+                window.open(saved, '_blank');
+            } else {
+                openSetup();
+            }
+        }
+
+        /* Таймер проверки — 3 минуты; встаёт на паузу до нажатия "Я тут" */
+        function triggerPulseCheck() {
+            if (pulsePending) return;
+            pulsePending = true;
+            document.getElementById('finishBox').classList.add('pulse-alert');
+            document.getElementById('pulseBtn').classList.remove('hidden');
+            document.getElementById('wakeTimer').classList.add('paused');
+            document.getElementById('finishDesc').textContent = 'Таймер на паузе — нажми «Я тут»';
+            playPing();
+
+            clearInterval(pulseBeepTimer);
+            pulseBeepTimer = setInterval(() => {
+                if (pulsePending) playPing();
+            }, 2500);
+        }
+
+        function confirmPulse() {
+            pulsePending = false;
+            clearInterval(pulseBeepTimer);
+            playTick(620, 0.06, 0.08);
+            document.getElementById('finishBox').classList.remove('pulse-alert');
+            document.getElementById('pulseBtn').classList.add('hidden');
+            document.getElementById('wakeTimer').classList.remove('paused');
+            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит';
+        }
+
+        function showFinish() {
+            cancelHold();
+            stopCamera();
+            stopDotAnimation();
+            stopCardIdleWatch();
+            requestWakeLock();
+
+            document.getElementById('view-setup').classList.add('hidden');
+            document.getElementById('view-cards').classList.add('hidden');
+            document.getElementById('bottomBar').classList.add('hidden');
+            document.getElementById('view-finish').classList.remove('hidden');
+            document.getElementById('settingsHeaderBtn').classList.remove('hidden');
+            document.getElementById('stepLabel').textContent = 'Проверка';
+
+            renderMediaBox();
+
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+            pulsePending = false;
+            wakeSeconds = CHECK_SECONDS;
+
+            document.getElementById('finishBox').classList.remove('pulse-alert');
+            document.getElementById('pulseBtn').classList.add('hidden');
+            document.getElementById('wakeTimer').classList.remove('paused');
+            document.getElementById('finishTitle').textContent = 'Не засыпай';
+            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит';
+            renderTimer();
+
+            const btn = document.getElementById('awakeBtn');
+            btn.classList.add('hidden');
+
+            wakeInterval = setInterval(() => {
+                if (pulsePending) return;
+
+                if (wakeSeconds > 0) {
+                    wakeSeconds--;
+                    renderTimer();
+                    if (wakeSeconds > 0 && wakeSeconds % PULSE_INTERVAL === 0) {
+                        triggerPulseCheck();
+                    }
+                } else {
+                    clearInterval(wakeInterval);
+                    clearInterval(pulseBeepTimer);
+                    pulsePending = false;
+                    document.getElementById('finishBox').classList.remove('pulse-alert');
+                    document.getElementById('pulseBtn').classList.add('hidden');
+                    document.getElementById('wakeTimer').classList.remove('paused');
+                    playDone();
+                    document.getElementById('finishTitle').textContent = 'Проверка';
+                    document.getElementById('finishDesc').textContent = 'Нажми, чтобы подтвердить';
+                    btn.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.textContent = 'Я не сплю';
+                   
+                }
+            }, 1000);
+        }
+
+        function renderTimer() {
+            const m = String(Math.floor(wakeSeconds / 60)).padStart(2, '0');
+            const s = String(wakeSeconds % 60).padStart(2, '0');
+            document.getElementById('wakeTimer').textContent = `${m}:${s}`;
+        }
+
+        function confirmAwake() {
+            playDone();
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+            releaseWakeLock();
+            document.getElementById('finishTitle').textContent = 'Готово';
+            document.getElementById('finishDesc').textContent = 'Страницу можно закрывать';
+            document.getElementById('wakeTimer').textContent = '00:00';
+            document.getElementById('awakeBtn').classList.add('hidden');
+        }
+
+        function resetAll() {
+            clearInterval(wakeInterval);
+            clearInterval(pulseBeepTimer);
+            releaseWakeLock();
+            cancelHold();
+            stopCamera();
+            stopDotAnimation();
+            stopCardIdleWatch();
+
+            cardIndex = 0;
+            tapCount = 0;
+            catchCount = 0;
+            pulsePending = false;
+            shadePair = generateShadePair();
+            sequence = [];
+            userStep = 0;
+            gameStarted = false;
+
+            startCards();
+        }
+
+        // Первый вход — настройка; все последующие — сразу задания
+        if (localStorage.getItem(STORAGE_SETUP_DONE) === '1') {
+            startCards();
+        } else {
+            openSetup();
+        }
+    </script>
+</body>
+
+</html>
