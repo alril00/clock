@@ -927,6 +927,54 @@
         .haptic-pop {
             animation: tapPop 0.14s ease;
         }
+
+        /* Мигание всего экрана во время пинга */
+        @keyframes screenFlash {
+
+            0%,
+            100% {
+                background-color: #000000;
+            }
+
+            50% {
+                background-color: #3a0d0d;
+            }
+        }
+
+        @keyframes wakeBtnBounce {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            25% {
+                transform: scale(1.04) rotate(-1deg);
+            }
+
+            50% {
+                transform: scale(1.04) rotate(1deg);
+            }
+
+            75% {
+                transform: scale(1.02);
+            }
+        }
+
+        body.alarm-flash {
+            animation: screenFlash 0.65s ease-in-out infinite;
+        }
+
+        .finish.pulse-alert {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 10px rgba(255, 69, 58, 0.35), 0 0 32px rgba(255, 69, 58, 0.45);
+        }
+
+        .finish.pulse-alert .pulse-btn {
+            background: var(--danger);
+            box-shadow: 0 8px 28px rgba(255, 69, 58, 0.5);
+            animation: wakeBtnBounce 0.65s ease-in-out infinite;
+        }
     </style>
 </head>
 
@@ -1232,14 +1280,56 @@
             }
         }
 
+        let pulseLevel = 0; // растёт с каждым пропущенным пингом
+
         function playPing() {
-            function playPing() {
-                triggerHaptic([220, 90, 220, 90, 350]);
-                playTick(680, 0.12, 0.1);
-                setTimeout(() => playTick(880, 0.16, 0.1), 140);
+            pulseLevel = Math.min(pulseLevel + 1, 6);
+            const vol = Math.min(0.12 + pulseLevel * 0.06, 0.48); // от тихого к громкому
+            const baseFreq = 680 + pulseLevel * 55;               // с каждым разом выше и резче
+
+            if (typeof navigator.vibrate === 'function') {
+                try { navigator.vibrate([250, 80, 250, 80, 400]); } catch (e) { }
             }
-            playTick(680, 0.12, 0.1);
-            setTimeout(() => playTick(880, 0.16, 0.1), 140);
+
+            playTick(baseFreq, 0.14, vol);
+            setTimeout(() => playTick(baseFreq + 220, 0.18, vol), 150);
+            if (pulseLevel >= 3) {
+                setTimeout(() => playTick(baseFreq + 380, 0.2, vol), 320);
+            }
+        }
+
+        function triggerPulseCheck() {
+            if (pulsePending) return;
+            pulsePending = true;
+            pulseLevel = 0;
+
+            document.body.classList.add('alarm-flash');
+            document.getElementById('finishBox').classList.add('pulse-alert');
+            document.getElementById('pulseBtn').classList.remove('hidden');
+            document.getElementById('wakeTimer').classList.add('paused');
+            document.getElementById('finishDesc').textContent = 'Таймер на паузе — нажми «Я тут»';
+            playPing();
+
+            clearInterval(pulseBeepTimer);
+            pulseBeepTimer = setInterval(() => {
+                if (pulsePending) playPing();
+            }, 2000);
+        }
+
+        function confirmPulse() {
+            pulsePending = false;
+            pulseLevel = 0;
+            clearInterval(pulseBeepTimer);
+            if (typeof navigator.vibrate === 'function') {
+                try { navigator.vibrate(0); } catch (e) { }
+            }
+
+            playTick(620, 0.06, 0.08);
+            document.body.classList.remove('alarm-flash');
+            document.getElementById('finishBox').classList.remove('pulse-alert');
+            document.getElementById('pulseBtn').classList.add('hidden');
+            document.getElementById('wakeTimer').classList.remove('paused');
+            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд';
         }
 
         function toggleSound() {
@@ -1298,6 +1388,8 @@
             document.getElementById('bottomBar').classList.add('hidden');
             document.getElementById('settingsHeaderBtn').classList.add('hidden');
             document.getElementById('stepLabel').textContent = 'Настройки';
+
+            document.body.classList.remove('alarm-flash');
         }
 
         function saveAndStart() {
@@ -1766,7 +1858,7 @@
             const dot = document.getElementById('targetDot');
             catchCount++;
             playTick(460 + catchCount * 90, 0.06, 0.08);
-            triggerHaptic(24, dot);
+            triggerHaptic(24);
 
             if (dot) {
                 dot.classList.add('hit');
@@ -1921,32 +2013,8 @@
             }
         }
 
-        /* Таймер проверки — 3 минуты; встаёт на паузу до нажатия "Я тут" */
-        function triggerPulseCheck() {
-            if (pulsePending) return;
-            pulsePending = true;
-            document.getElementById('finishBox').classList.add('pulse-alert');
-            document.getElementById('pulseBtn').classList.remove('hidden');
-            document.getElementById('wakeTimer').classList.add('paused');
-            document.getElementById('finishDesc').textContent = 'Таймер на паузе — нажми «Я тут»';
-            playPing();
 
-            clearInterval(pulseBeepTimer);
-            pulseBeepTimer = setInterval(() => {
-                if (pulsePending) playPing();
-            }, 2500);
-        }
 
-        function confirmPulse() {
-            pulsePending = false;
-            clearInterval(pulseBeepTimer);
-            playTick(620, 0.06, 0.08);
-            document.getElementById('finishBox').classList.remove('pulse-alert');
-            document.getElementById('pulseBtn').classList.add('hidden');
-            document.getElementById('wakeTimer').classList.remove('paused');
-            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд';
-            triggerHaptic(0);
-        }
 
         function showFinish() {
             cancelHold();
@@ -1969,6 +2037,8 @@
             document.getElementById('view-finish').classList.remove('hidden');
             document.getElementById('settingsHeaderBtn').classList.remove('hidden');
 
+            document.body.classList.remove('alarm-flash');
+
             document.getElementById('stepLabel').textContent = 'Проверка';
             if (typeof renderDevNav === 'function') renderDevNav('finish');
 
@@ -1990,7 +2060,7 @@
             document.getElementById('pulseBtn').classList.add('hidden');
             document.getElementById('wakeTimer').classList.remove('paused');
             document.getElementById('finishTitle').textContent = 'Не засыпай';
-            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд — пока не нажмёшь «Я тут», таймер стоит';
+            document.getElementById('finishDesc').textContent = 'Пинг каждые 15 секунд';
 
             // Скрываем итоговую кнопку до 00:00
             const btn = document.getElementById('awakeBtn');
@@ -2049,6 +2119,9 @@
             document.getElementById('finishTitle').textContent = 'Готово';
             document.getElementById('finishDesc').textContent = 'Страницу можно закрывать';
             document.getElementById('wakeTimer').textContent = '00:00';
+
+            document.body.classList.remove('alarm-flash');
+
             const btn = document.getElementById('awakeBtn');
             if (btn) btn.classList.add('hidden');
             triggerHaptic(0);
@@ -2062,6 +2135,8 @@
             stopCamera();
             stopDotAnimation();
             stopCardIdleWatch();
+
+            document.body.classList.remove('alarm-flash');
 
             cardIndex = 0;
             tapCount = 0;
